@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LetterOS（仮称）モック</title>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Shippori+Mincho:wght@500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#092750; --navy2:#12386e; --accent:#2b66e8; --bg:#f6f8fb;
+    --ink:#1b2430; --sub:#66707d; --line:#e2e8f0; --ok:#1d8a4e; --warn:#b7791f;
+    /* 手紙（便箋）まわりだけ紙の世界のトーン。UI全体には使わない */
+    --shu:#bf4a30; --paper:#faf6ec; --paper-line:#e9dfc8; --paper-ink:#3a3226;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"BIZ UDPGothic","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:14px;}
+  #app{display:flex; min-height:100vh;}
+
+  /* ---- sidebar（淡青地・線画アイコン・ピル型アクティブ） ---- */
+  aside{width:236px; background:#EEF3FA; border-right:1px solid #E2E9F4; padding:14px 12px 14px; flex-shrink:0;
+    display:flex; flex-direction:column; gap:2px;}
+  .brand-row{display:flex; align-items:center; justify-content:space-between; padding:2px 4px 12px;}
+  .brand{font-size:17px; font-weight:700; letter-spacing:.02em; color:#2864F0; display:flex; align-items:center; gap:7px;}
+  .brand .mark{display:inline-flex; width:26px; height:26px; border-radius:50%;
+    border:1.6px solid #2864F0; color:#2864F0; align-items:center; justify-content:center;
+    font-size:13px; font-weight:700; flex-shrink:0;}
+  .top-icons{display:flex; gap:6px;}
+  .top-icons button{width:26px; height:26px; border:1px solid #DCE5F2; background:#fff; border-radius:7px;
+    display:flex; align-items:center; justify-content:center; color:#5B7191; cursor:pointer; padding:0;}
+  .top-icons button:hover{background:#E3EBF8;}
+  .top-icons svg{width:14px; height:14px;}
+  .navdiv{height:1px; background:#DFE7F3; margin:10px 6px;}
+  .navlbl{font-size:11px; color:#8A99AD; padding:14px 12px 5px;}
+  .navbtn{display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:0; cursor:pointer;
+    background:transparent; color:#445A74; padding:9px 12px; border-radius:8px; font-size:13.5px;
+    font-family:inherit; font-weight:400;}
+  .navbtn svg{width:17px; height:17px; flex-shrink:0;}
+  .navbtn:hover{background:#E3EBF8;}
+  .navbtn.active{background:#D7E3F8; color:#14417B; font-weight:700;}
+  .navbtn .chev{margin-left:auto; color:#9FB0C6; font-size:15px; line-height:1;}
+  .navbtn .v2tag{font-size:9px; background:#fff; color:#2864F0; border:1px solid #BFD2F5; border-radius:4px; padding:1px 5px; font-weight:700;}
+  .side-sec{margin-top:auto; padding-top:12px;}
+  .side-sec p{font-size:10.5px; color:#8A99AD; padding:0 10px 6px;}
+  .demo-btn{width:100%; border:1px dashed #C7D6EE; background:transparent; color:#44639C;
+    padding:8px; border-radius:8px; cursor:pointer; font-size:12px; font-family:inherit;
+    display:flex; align-items:center; justify-content:center; gap:7px;}
+  .demo-btn svg{width:15px; height:15px;}
+  .demo-btn:hover{background:#E3EBF8;}
+  .side-foot{margin-top:10px; padding-top:6px; border-top:1px solid #DFE7F3;}
+  .side-link{display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent;
+    color:#6B7C93; padding:8px 12px; border-radius:8px; font-size:12.5px; font-family:inherit; cursor:pointer; text-align:left;}
+  .side-link svg{width:15px; height:15px;}
+  .side-link:hover{background:#E3EBF8;}
+  .user-chip{display:flex; align-items:center; gap:10px; padding:8px 12px 10px;}
+  .user-chip .av{width:28px; height:28px; border-radius:50%; background:#2864F0; color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0;}
+  .user-chip .un{font-size:12.5px; font-weight:700; color:#2B4A73;}
+  .user-chip .ur{font-size:10.5px; color:#8A99AD;}
+  .task-row{display:flex; align-items:center; gap:9px; margin:6px -12px -14px; padding:12px 16px;
+    width:calc(100% + 24px); background:#E2ECFA; border:0; border-top:1px solid #D3E0F2;
+    cursor:pointer; font-family:inherit; font-size:13px; color:#2B4A73; font-weight:700;}
+  .task-row svg{width:16px; height:16px; color:#2E9E63;}
+  .task-row:hover{background:#D7E3F8;}
+  .task-row .cnt{background:#2E9E63; color:#fff; border-radius:999px; font-size:10.5px; padding:1px 7px; font-weight:700;}
+  .task-row .chev{margin-left:auto; color:#9FB0C6; font-size:15px;}
+
+  /* ---- main ---- */
+  main{flex:1; padding:22px 30px 60px; max-width:1180px;}
+  .topbar{margin:-22px -30px 18px; padding:11px 30px; background:#fff; border-bottom:1px solid var(--line);}
+  .topbar input{width:320px; border:1px solid var(--line); border-radius:8px; padding:8px 12px;
+    font-size:12.5px; font-family:inherit; background:#f7f9fc;}
+  header{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;}
+  header h1{font-size:19px; color:var(--navy);}
+  .head-right{display:flex; gap:10px; align-items:center;}
+  .chip{background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:12.5px;}
+  .chip b{color:var(--accent); font-size:15px;}
+  .demo-ribbon{background:#fff7e6; border:1px solid #f0d9a8; color:#8a6116; border-radius:999px;
+    padding:6px 14px; font-size:11.5px;}
+
+  .card{background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:16px;}
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px;}
+  .kpi{background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px;}
+  .kpi .lbl{font-size:12px; color:var(--sub);}
+  .kpi .val{font-size:28px; font-weight:700; margin-top:4px; font-variant-numeric:tabular-nums; letter-spacing:-.01em;}
+  .kpi .val small{font-size:12px; font-weight:400; color:var(--sub); margin-left:2px;}
+
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th{color:var(--sub); font-weight:400; text-align:left; border-bottom:1px solid var(--line); padding:8px 10px; white-space:nowrap;}
+  td{border-bottom:1px solid #eef2f6; padding:9px 10px; vertical-align:middle;}
+  tr:last-child td{border-bottom:0;}
+  .status{display:inline-flex; align-items:center; gap:5px; border-radius:999px; padding:3px 10px; font-size:11.5px; white-space:nowrap;}
+  .status::before{content:''; width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.75;}
+  .st-下書き{background:#eef1f5; color:#5a6572;}
+  .st-送付依頼済み{background:#e3edfb; color:#2457a7;}
+  .st-印刷封入中{background:#e9e6fb; color:#5540b3;}
+  .st-発送済み{background:#dff5f0; color:#0f766e;}
+  .st-配達中{background:#fdf0d9; color:#92650f;}
+  .st-着荷{background:#ddf3e4; color:#166b3a;}
+
+  .btn{display:inline-block; border:0; border-radius:8px; padding:9px 16px; cursor:pointer;
+    font-size:13px; font-family:inherit; background:var(--accent); color:#fff;}
+  .btn:hover{filter:brightness(1.08);}
+  .btn.ghost{background:#fff; color:var(--accent); border:1px solid var(--accent);}
+  .btn.sub{background:#eef1f5; color:var(--ink);}
+  .btn.sm{padding:5px 10px; font-size:12px;}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+
+  h2{font-size:15px; margin-bottom:12px;}
+  .muted{color:var(--sub); font-size:12px;}
+  .steps{display:flex; gap:6px; margin-bottom:18px;}
+  .step{flex:1; text-align:center; font-size:12px; padding:8px; border-radius:8px; background:#e8edf4; color:var(--sub);}
+  .step.on{background:var(--navy); color:#fff; font-weight:700;}
+
+  input[type=text], textarea, select{width:100%; border:1px solid var(--line); border-radius:8px;
+    padding:10px 12px; font-size:13.5px; font-family:inherit; background:#fff;}
+  input:focus, textarea:focus{outline:2px solid rgba(47,111,214,.35);}
+  label{display:block; font-size:12px; color:var(--sub); margin:14px 0 6px;}
+
+  .execs{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:14px;
+    max-height:430px; overflow:auto; padding:4px;}
+  .exec{border:1.5px solid var(--line); border-radius:10px; padding:14px; cursor:pointer; background:#fff;}
+  .exec:hover{border-color:var(--accent);}
+  .exec.sel{border-color:var(--accent); background:#f2f7ff;}
+  .exec .nm{font-weight:700; font-size:14.5px;}
+  .exec .tt{font-size:12px; color:var(--sub); margin-top:2px;}
+  .badge{display:inline-block; font-size:10.5px; background:#e3edfb; color:#2457a7; border-radius:4px; padding:2px 7px; margin-top:6px;}
+  .exec .basis{font-size:11px; color:#8a94a0; margin-top:6px;}
+
+  .kiris{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:6px;}
+  .kiri{border:1.5px solid var(--line); border-radius:10px; padding:13px; cursor:pointer; background:#fff; position:relative;}
+  .kiri:hover{border-color:var(--accent);}
+  .kiri.sel{border-color:var(--accent); background:#f2f7ff;}
+  .kiri .nm{font-weight:700; font-size:13px;}
+  .kiri .ds{font-size:11px; color:var(--sub); margin-top:5px; line-height:1.5;}
+  .rec{position:absolute; top:-9px; right:8px; background:#f6ad55; color:#5a3b00; font-size:10px;
+    font-weight:700; border-radius:4px; padding:1px 6px;}
+
+  .drafts{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:14px;}
+  .draft{border:1px solid var(--line); border-radius:10px; padding:14px; background:#fdfdfd; display:flex; flex-direction:column;}
+  .draft .hd{font-weight:700; font-size:12.5px; color:var(--accent); margin-bottom:8px;}
+  .draft pre{white-space:pre-wrap; flex:1;}
+
+  /* 手紙だけは「便箋」として組む（このモックの署名的要素）。UIはゴシック、手紙は明朝 */
+  .letter-paper{background:var(--paper); border:1px solid var(--paper-line); border-radius:6px;
+    padding:18px 20px; font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+    color:var(--paper-ink); font-size:12.5px; line-height:2.1; letter-spacing:.02em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 1px 3px rgba(60,50,30,.07);}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace; font-size:12px; letter-spacing:.05em;}
+
+  @keyframes rise{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+  .draft{animation:rise .45s ease both;}
+  .draft:nth-child(2){animation-delay:.12s;}
+  .draft:nth-child(3){animation-delay:.24s;}
+  @keyframes fadein{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+  #view.anim{animation:fadein .22s ease;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+  .draft .ft{margin-top:12px;}
+
+  .spinner{display:flex; flex-direction:column; align-items:center; gap:14px; padding:50px 0; color:var(--sub);}
+  .ring{width:34px; height:34px; border:4px solid #dbe4ef; border-top-color:var(--accent); border-radius:50%;
+    animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .wizfoot{display:flex; justify-content:space-between; margin-top:18px;}
+
+  /* modal */
+  #modal-bg{position:fixed; inset:0; background:rgba(9,20,40,.55); display:none; align-items:center;
+    justify-content:center; z-index:50;}
+  #modal-bg.show{display:flex;}
+  #modal{background:#fff; border-radius:14px; padding:24px; width:min(560px, 92vw); max-height:84vh; overflow:auto;}
+  #modal h3{font-size:15px; margin-bottom:14px;}
+  #modal pre{white-space:pre-wrap; font-family:inherit; font-size:12.5px; line-height:1.85;
+    background:#f7f9fc; border:1px solid var(--line); border-radius:8px; padding:14px;}
+  #modal pre.letter-paper{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+    background:var(--paper); border-color:var(--paper-line); color:var(--paper-ink); line-height:2.1;}
+  .modal-foot{display:flex; gap:10px; justify-content:flex-end; margin-top:18px;}
+
+  #toast{position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--navy);
+    color:#fff; border-radius:8px; padding:11px 20px; font-size:13px; display:none; z-index:60; max-width:80vw;}
+
+  .empty{padding:34px; text-align:center; color:var(--sub); font-size:13px;}
+  .v2note{background:#fff7e6; border:1px solid #f0d9a8; color:#8a6116; border-radius:8px;
+    padding:10px 14px; font-size:12px; margin-bottom:14px;}
+  .local-note{background:#eef4ff; border:1px solid #c9dcf7; color:#2457a7; border-radius:8px;
+    padding:8px 14px; font-size:11.5px; margin-bottom:14px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="brand-row">
+      <div class="brand"><span class="mark">〒</span>LetterOS</div>
+      <div class="top-icons">
+        <button title="アプリ一覧（ダミー）" onclick="toast('デモのため装飾です')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01"/></svg></button>
+        <button title="メニューをたたむ（ダミー）" onclick="toast('デモのため装飾です')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
+      </div>
+    </div>
+    <button class="navbtn" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>ホーム</button>
+    <div class="navdiv"></div>
+    <div class="navlbl">レター</div>
+    <button class="navbtn" data-view="create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>新規レター作成<span class="chev">›</span></button>
+    <button class="navbtn" data-view="letters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" stroke-width="2.8"/></svg>レター一覧<span class="chev">›</span></button>
+    <div class="navlbl">運用</div>
+    <button class="navbtn" data-view="queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.5 2.1L8 9.6a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.8.3 1.7.5 2.6.6a2 2 0 0 1 1.7 2Z"/></svg>架電キュー<span class="v2tag">v2</span><span class="chev">›</span></button>
+    <div class="navlbl">契約</div>
+    <button class="navbtn" data-view="credits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>クレジット<span class="chev">›</span></button>
+    <div class="side-sec">
+      <p>デモ操作（本番では追跡データの自動取込に置き換わります）</p>
+      <button class="demo-btn" id="btn-advance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h14v9H1z"/><path d="M15 11h4l3 3v3h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>配送を1日進める</button>
+    </div>
+    <div class="side-foot">
+      <button class="side-link" onclick="toast('設定はStage 2で実装予定です')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19"/></svg>設定</button>
+      <button class="side-link" onclick="toast('デモ環境のためログアウトはありません')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>ログアウト</button>
+      <div class="user-chip">
+        <div class="av">営</div>
+        <div><div class="un">デモユーザー</div><div class="ur">営業担当（架空）</div></div>
+      </div>
+    </div>
+    <button class="task-row" onclick="nav('queue')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5l2.5 2.5L21 4.5"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>タスク<span class="cnt" id="task-count" style="display:none">0</span><span class="chev">›</span></button>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <input id="global-search" type="text" placeholder="🔍 企業名・宛先名で検索（Enterでレター一覧へ）">
+    </div>
+    <header>
+      <h1 id="page-title">ダッシュボード</h1>
+      <div class="head-right">
+        <span class="demo-ribbon">デモ環境・企業/人物は架空データ</span>
+        <span class="chip">残クレジット <b id="credit-badge">–</b></span>
+      </div>
+    </header>
+    <div id="local-note" class="local-note" style="display:none">
+      ローカルプレビューで動作中：データはこのブラウザにだけ保存されます。スプレッドシート保存はGASデプロイ後に有効になります。
+    </div>
+    <div id="view"><div class="spinner"><div class="ring"></div>読み込み中…</div></div>
+  </main>
+</div>
+
+<div id="modal-bg"><div id="modal"></div></div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+ * LetterOS（仮称）モック フロント
+ * GAS上では google.script.run 経由でスプレッドシートに保存。
+ * ブラウザ単体で開いた場合は localStorage に保存して同じ画面が動く。
+ * ========================================================= */
+
+const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+/* ---------- 切り口マスタ ---------- */
+const KIRIKUCHI = {
+  chuki:  { label:'中計フォーカス',       desc:'中期経営計画の重点テーマを起点に、実行フェーズの課題へ橋を架ける' },
+  hito:   { label:'人・事例フォーカス',   desc:'宛先本人の発信・登壇・経歴を起点に、個人への共感から入る' },
+  system: { label:'導入システムフォーカス', desc:'利用中のシステム・業務基盤を起点に、活用高度化を提案する' },
+  fixed:  { label:'固定フォーマット',     desc:'パーソナライズ最小限の標準文面。量を打つときや検証用' }
+};
+
+/* ---------- 架空企業データ（本番はEDINET+Webリサーチに置き換え） ---------- */
+const MOCK_COMPANIES = {
+  '東都製鉄ホールディングス': {
+    industry:'鉄鋼', chuki:'中期経営計画「TETSU-X 2028」',
+    themes:['DXによる生産性改革','GX・脱炭素製造への転換'],
+    systems:'SAP S/4HANA・社内生成AI基盤', recommend:'chuki',
+    execs:[
+      {name:'相澤 隆志', title:'代表取締役社長', kansho:'全社', basis:'有価証券報告書「役員の状況」より'},
+      {name:'三村 佳代', title:'専務執行役員', kansho:'営業統括', basis:'2024年より営業本部長を兼務（有報略歴）'},
+      {name:'白石 徹', title:'常務執行役員 CDO', kansho:'DX・情報システム', basis:'中計説明会にDX責任者として登壇'},
+      {name:'野々村 慎一', title:'執行役員', kansho:'経営企画', basis:'中計策定事務局（統合報告書より）'}
+    ]
+  },
+  'みらいフィナンシャルグループ': {
+    industry:'金融', chuki:'中期経営計画「MIRAI Shift 2027」',
+    themes:['顧客接点のデジタル化','法人営業の生産性向上'],
+    systems:'Salesforce・勘定系レガシー刷新中', recommend:'hito',
+    execs:[
+      {name:'桐生 恵美子', title:'取締役副社長', kansho:'リテール事業', basis:'有報略歴・業界誌インタビューあり'},
+      {name:'大迫 誠', title:'常務執行役員', kansho:'法人営業統括', basis:'2025年4月就任（適時開示より）'},
+      {name:'早瀬 美和', title:'執行役員 CIO', kansho:'システム・DX', basis:'金融ITイベント登壇歴あり'},
+      {name:'神谷 亮', title:'執行役員', kansho:'経営企画・アライアンス', basis:'中計IR資料の説明者'}
+    ]
+  },
+  '日邦電機': {
+    industry:'電機', chuki:'中期経営計画2027',
+    themes:['ソリューション事業へのシフト','北米市場の拡大'],
+    systems:'Microsoft 365・Dynamics・自社PLM', recommend:'system',
+    execs:[
+      {name:'布施川 健', title:'代表取締役社長', kansho:'全社', basis:'有価証券報告書「役員の状況」より'},
+      {name:'真行寺 薫', title:'専務執行役員', kansho:'国内営業・マーケティング', basis:'CMO相当と推定（マーケ本部管掌）'},
+      {name:'井荻 直人', title:'常務執行役員 CTO', kansho:'技術・開発', basis:'技術戦略説明会に登壇'},
+      {name:'汐見 友梨', title:'執行役員', kansho:'コーポレートDX', basis:'2026年1月人事（日経人事欄相当）'}
+    ]
+  },
+  '北斗物流ネットワーク': {
+    industry:'物流', chuki:'中期経営計画「HOKUTO NEXT」',
+    themes:['2024年問題対応と輸配送効率化','倉庫オペレーションの自動化'],
+    systems:'WMS（自社開発）・TMS導入検討中', recommend:'chuki',
+    execs:[
+      {name:'東雲 勝', title:'代表取締役社長', kansho:'全社', basis:'有価証券報告書「役員の状況」より'},
+      {name:'綿貫 沙織', title:'取締役常務執行役員', kansho:'営業・顧客開発', basis:'物流展示会の基調講演に登壇'},
+      {name:'苅田 宗典', title:'執行役員', kansho:'オペレーション改革', basis:'中計資料の重点施策責任者'},
+      {name:'波多野 稔', title:'執行役員 CIO', kansho:'情報システム', basis:'業界誌のDX特集に寄稿'}
+    ]
+  }
+};
+
+function genericExecs(name){
+  return [
+    {name:'（役員A）', title:'代表取締役社長', kansho:'全社', basis:'※未上場または未登録のため汎用推定。本番では会社サイト＋登記から取得'},
+    {name:'（役員B）', title:'取締役', kansho:'営業管掌（推定）', basis:'※汎用推定'},
+    {name:'（役員C）', title:'執行役員', kansho:'DX・情報システム（推定）', basis:'※汎用推定'}
+  ];
+}
+
+/* ---------- テンプレート生成（デモ用。GAS側に XAI_API_KEY を入れると Grok の生成に自動で切り替わる） ---------- */
+function buildDrafts(ctx){
+  const m = ctx.meta || {};
+  const theme  = (m.themes && m.themes[0]) || '中期経営計画の重点テーマ';
+  const theme2 = (m.themes && m.themes[1]) || '生産性改革';
+  const chukiName = m.chuki || '中期経営計画';
+  const sys = m.systems || '基幹システム';
+  const p = ctx.person, t = ctx.title;
+  const pitch = ctx.pitch ? ctx.pitch : '（自社サービスの説明）';
+
+  const open = '拝啓　時下ますますご清栄のこととお慶び申し上げます。突然のお手紙にて失礼いたします。私、（差出人名）と申します。\n\n';
+  const ask  = '\n\n私どもは現在、' + pitch + 'をご提供しております。';
+  const close = '\n\nつきましては、ご多用のところ誠に恐縮ですが、20分ほどご面談の機会を頂戴できれば幸いです。後日、秘書ご担当者様宛にお電話にてご都合をお伺いいたします。\n\n敬具';
+
+  const hooks = {
+    chuki: [
+      {label:'案A：中計テーマ起点', hook: chukiName + 'にて掲げられた「' + theme + '」を拝読いたしました。実行フェーズにおいては、現場への落とし込みと効果測定こそが最大の論点になるかと拝察しております。'},
+      {label:'案B：課題仮説起点', hook: '「' + theme + '」と「' + theme2 + '」を両立するうえで、推進部門のリソース不足が多くの企業様に共通する壁となっております。貴社におかれましても同様の課題意識をお持ちではないかと考え、筆を執りました。'},
+      {label:'案C：実績起点', hook: '同業界の企業様にて「' + theme + '」に関わる業務のご支援を重ねており、その過程で得た知見が貴社のお役に立てるのではないかと考えております。'}
+    ],
+    hito: [
+      {label:'案A：本人の発信起点', hook: p + '様のご講演・ご発信を拝見し、「' + theme + '」に対するお考えに深く共感いたしました。ぜひ直接お話を伺いたく、筆を執りました。'},
+      {label:'案B：役割への敬意起点', hook: t + 'として「' + theme + '」を牽引されている' + p + '様に、一度お目にかかりたいと考えております。'},
+      {label:'案C：情報交換起点', hook: p + '様が推進されているお取り組みと、私どもが他社様でご支援している事例に重なりが多く、情報交換の価値があるのではないかと考えております。'}
+    ],
+    system: [
+      {label:'案A：活用高度化起点', hook: '貴社が' + sys + 'をご活用と伺っております。その運用の高度化・活用範囲の拡大において、私どもの知見がお役に立てるのではないかと考えております。'},
+      {label:'案B：中計接続起点', hook: sys + 'を軸とした業務基盤をお持ちの企業様において、「' + theme + '」との接続が次の論点になるケースを数多く拝見しております。'},
+      {label:'案C：現場の溝起点', hook: sys + 'の運用と現場業務のあいだに生じがちな溝を埋めるご支援を行っております。貴社の状況をぜひ一度お伺いしたく存じます。'}
+    ],
+    fixed: [
+      {label:'案A：標準（丁寧）', hook: '貴社のさらなる事業発展に貢献できるご提案があり、筆を執りました。'},
+      {label:'案B：標準（簡潔）', hook: '本日は一件、貴社のお役に立てると確信しているご提案があり、お手紙を差し上げました。'},
+      {label:'案C：標準（実績前面）', hook: '私どもはこれまで、貴社と同規模の企業様を中心にご支援を重ねてまいりました。その実績をもとに、貴社にも貢献できると考えております。'}
+    ]
+  };
+
+  const head = ctx.company + '\n' + t + '　' + p + ' 様\n\n';
+  return hooks[ctx.kirikuchi].map(function(h){
+    return { label: h.label, body: head + open + h.hook + ask + close };
+  });
+}
+
+/* ---------- 架電台本（v2プレビュー） ---------- */
+function buildScript(l){
+  return 'お世話になっております。（差出人名）と申します。\n' +
+    '先日、' + l.person + '様宛にお手紙をお送りした件でご連絡いたしました。' +
+    (l.arrivedAt ? l.arrivedAt + '頃にお手元に届いているかと存じます。\n' : '\n') +
+    '「' + l.kirikuchi + '」の観点で、' + l.company + '様のお役に立てるご提案があり、' +
+    '20分ほどのご面談の機会をいただきたく、' + l.person + '様のご都合をお伺いできますでしょうか。\n\n' +
+    '（ご不在の場合）改めてお電話いたします。お手紙がお手元に届いているかだけ、ご確認いただけますと幸いです。';
+}
+
+/* ---------- EDINET実データの解析（有報「役員の状況」のHTML表 → 役員リスト） ---------- */
+
+/* セル内テキストを取り出す（<br>は改行として残す：氏名とふりがなの区別に使う） */
+function cellText(cell){
+  const c = cell.cloneNode(true);
+  c.querySelectorAll('br').forEach(b => b.replaceWith('\n'));
+  return c.textContent || '';
+}
+
+/* rowspan/colspan（セル結合）を展開して、全行同じ列数のマス目に直す。
+   有報の役員表は「氏名が2行ぶん結合」のような作りが多く、
+   展開しないと氏名と役職の対応がズレるため。 */
+function expandHtmlTable(tbl){
+  const grid = [];
+  const carry = {}; // 列番号 → {remain:あと何行続くか, text}
+  tbl.querySelectorAll('tr').forEach(tr => {
+    if (tr.closest('table') !== tbl) return; // 入れ子テーブルの行は無視
+    const queue = Array.from(tr.children).filter(c => /^(td|th)$/i.test(c.tagName));
+    const out = [];
+    let col = 0;
+    const hasCarry = () => Object.keys(carry).some(k => Number(k) >= col);
+    while (queue.length || hasCarry()){
+      if (carry[col] !== undefined){
+        const c = carry[col];
+        out.push(c.text);
+        c.remain--;
+        if (c.remain <= 0) delete carry[col];
+        col++;
+      } else if (queue.length){
+        const cell = queue.shift();
+        const text = cellText(cell);
+        const rs = Math.max(1, parseInt(cell.getAttribute('rowspan') || '1', 10) || 1);
+        const cs = Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1);
+        for (let i = 0; i < cs; i++){
+          out.push(text);
+          if (rs > 1) carry[col] = { remain: rs - 1, text: text };
+          col++;
+        }
+      } else { out.push(''); col++; }
+    }
+    if (out.length) grid.push(out);
+  });
+  return grid;
+}
+
+function cleanCell(t){ return String(t || '').replace(/\s+/g, ' ').trim(); }
+function cleanName(t){
+  const lines = String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return '';
+  const kanji = lines.filter(s => /[一-鿿]/.test(s)); // ふりがな行より漢字行を氏名とみなす
+  return cleanCell(kanji[0] || lines[0]);
+}
+
+/* 有報「役員の状況」HTML → [{name, role, birth}]
+   まず素のHTMLとして解析し、0件かつエスケープされたHTML（&lt;table）を含む場合は
+   実体参照を戻してもう一度解析する（CSV版の格納形式ゆれ対策） */
+function parseOfficersHtml(html){
+  let officers = parseOfficersFromDoc_(html);
+  if (!officers.length && String(html).indexOf('&lt;table') >= 0) {
+    const unescaped = String(html)
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/&amp;/g, '&');
+    officers = parseOfficersFromDoc_(unescaped);
+  }
+  return officers;
+}
+
+function parseOfficersFromDoc_(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const officers = [];
+  const seen = {};
+  doc.querySelectorAll('table').forEach(tbl => {
+    if (tbl.parentElement && tbl.parentElement.closest('table')) return; // 入れ子は親だけ処理
+    const grid = expandHtmlTable(tbl);
+    let headerIdx = -1;
+    for (let i = 0; i < Math.min(5, grid.length); i++){
+      if (grid[i].some(c => cleanCell(c).indexOf('氏名') >= 0)){ headerIdx = i; break; }
+    }
+    if (headerIdx < 0) return; // 役員表ではないテーブル（注記など）
+    const header = grid[headerIdx].map(cleanCell);
+    const findCol = kws => header.findIndex(h => kws.some(k => h.indexOf(k) >= 0));
+    const nameCol = findCol(['氏名']);
+    const birthCol = findCol(['生年月日']);
+    const roleCols = [];
+    header.forEach((h, idx) => {
+      if (['役職', '役名', '職名'].some(k => h.indexOf(k) >= 0)) roleCols.push(idx);
+    });
+    // 役職も生年月日も無い表は役員表ではない
+    // （例：大株主の状況の「氏名又は名称」列を役員と誤認しないためのガード）
+    if (roleCols.length === 0 && birthCol < 0) return;
+    for (let r = headerIdx + 1; r < grid.length; r++){
+      const row = grid[r];
+      const name = nameCol < row.length ? cleanName(row[nameCol]) : '';
+      if (!name || name === '氏名') continue;
+      if (name === '計' || name === '合計' || /^[（(※]/.test(name)) continue;
+      const roles = [];
+      roleCols.forEach(rc => {
+        if (rc < row.length){
+          const v = cleanCell(row[rc]);
+          if (v && roles.indexOf(v) < 0) roles.push(v);
+        }
+      });
+      const birth = (birthCol >= 0 && birthCol < row.length) ? cleanCell(row[birthCol]) : '';
+      const key = name + '|' + birth;
+      if (seen[key]) continue;
+      seen[key] = 1;
+      officers.push({ name: name, role: roles.join(' '), birth: birth });
+    }
+  });
+  return officers;
+}
+
+/* 役職の文字列から管掌領域をざっくり推定する（宛先選びの手がかり用） */
+function guessKansho(role){
+  const map = [
+    ['営業','営業統括'], ['マーケ','マーケティング'],
+    ['CIO','情報システム'], ['ＣＩＯ','情報システム'], ['情報','情報システム'], ['システム','情報システム'],
+    ['DX','DX・デジタル'], ['ＤＸ','DX・デジタル'], ['デジタル','DX・デジタル'], ['CDO','DX・デジタル'],
+    ['CTO','技術・開発'], ['技術','技術・開発'], ['開発','技術・開発'], ['研究','技術・開発'],
+    ['経営企画','経営企画'], ['CFO','財務・経理'], ['財務','財務・経理'], ['経理','財務・経理'],
+    ['人事','人事'], ['管理','管理部門'],
+    ['社長','全社'], ['会長','全社'], ['代表','全社']
+  ];
+  const r = String(role || '');
+  for (const [k, v] of map){ if (r.indexOf(k) >= 0) return v; }
+  return '記載から推定不可';
+}
+
+/* ---------- サーバ呼び出し層（GAS or ローカルシム） ---------- */
+const SHIM_KEY = 'letteros_mock_v1';
+function shimState(){
+  const raw = localStorage.getItem(SHIM_KEY);
+  return raw ? JSON.parse(raw) : { credits:30, letters:[], history:[{at:tsNow(), type:'初期付与', delta:30, balance:30, memo:'デモ用'}] };
+}
+function shimSave(s){ localStorage.setItem(SHIM_KEY, JSON.stringify(s)); }
+function tsNow(){ const d=new Date(); return d.toLocaleDateString('ja-JP') + ' ' + d.toTimeString().slice(0,5); }
+function tsToday(){ return new Date().toLocaleDateString('ja-JP'); }
+function bizDaysLater(n){
+  const d=new Date(); let a=0;
+  while(a<n){ d.setDate(d.getDate()+1); const w=d.getDay(); if(w!==0&&w!==6)a++; }
+  return d.toLocaleDateString('ja-JP');
+}
+const STATUS_FLOW=['送付依頼済み','印刷・封入中','発送済み','配達中','着荷'];
+
+const SHIM = {
+  getAppData(){ const s=shimState();
+    return { credits:s.credits, letters:s.letters.slice().reverse(), history:s.history.slice().reverse(), aiEnabled:false }; },
+  spendCredit(memo){ const s=shimState();
+    if(s.credits<1) throw new Error('クレジットが不足しています。クレジット画面から追加してください。');
+    s.credits--; s.history.push({at:tsNow(),type:'生成消費',delta:-1,balance:s.credits,memo:memo||''});
+    shimSave(s); return s.credits; },
+  addCredits(n){ const s=shimState(); s.credits+=n;
+    s.history.push({at:tsNow(),type:'購入（ダミー）',delta:n,balance:s.credits,memo:'デモ用の追加'});
+    shimSave(s); return s.credits; },
+  saveLetter(l){ const s=shimState(); const id='L'+Date.now().toString(36).toUpperCase();
+    s.letters.push(Object.assign({id:id, createdAt:tsNow(), status:'下書き', requestedAt:'', shipDate:'', tracking:'', arrivedAt:'', callResult:''}, l));
+    shimSave(s); return {id:id}; },
+  requestSend(id){ const s=shimState(); const l=s.letters.find(x=>x.id===id);
+    if(!l) throw new Error('レターが見つかりません');
+    l.status='送付依頼済み'; l.requestedAt=tsNow(); l.shipDate=bizDaysLater(2);
+    shimSave(s); return {ok:true, shipDate:l.shipDate}; },
+  advanceDemoStatuses(){ const s=shimState(); let c=0;
+    s.letters.forEach(l=>{ const i=STATUS_FLOW.indexOf(l.status);
+      if(i>=0&&i<STATUS_FLOW.length-1){ l.status=STATUS_FLOW[i+1];
+        if(l.status==='発送済み'&&!l.tracking){ let t=''; for(let k=0;k<12;k++)t+=Math.floor(Math.random()*10); l.tracking=t; }
+        if(l.status==='着荷') l.arrivedAt=tsToday(); c++; } });
+    shimSave(s); return c; },
+  recordCallResult(id,result){ const s=shimState(); const l=s.letters.find(x=>x.id===id);
+    if(l) l.callResult=result; shimSave(s); return {ok:true}; },
+  generateWithClaude(){ throw new Error('ローカルプレビューでは本物のAI生成は使えません'); },
+  generateDraftsAI(){ throw new Error('ローカルプレビューでは本物のAI生成は使えません'); },
+  generateCallScriptAI(){ throw new Error('ローカルプレビューでは本物のAI生成は使えません'); }
+};
+
+function api(fn){
+  const args = Array.prototype.slice.call(arguments,1);
+  if(IS_GAS){
+    return new Promise(function(resolve,reject){
+      const runner = google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(function(e){ reject(new Error(e && e.message ? e.message : String(e))); });
+      runner[fn].apply(runner, args);
+    });
+  }
+  try { return Promise.resolve(SHIM[fn].apply(SHIM,args)); }
+  catch(e){ return Promise.reject(e); }
+}
+
+/* ---------- 状態と共通処理 ---------- */
+let state = { credits:0, letters:[], history:[], aiEnabled:false };
+let currentView = 'dashboard';
+let wiz = null;
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function el(q){ return document.querySelector(q); }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function toast(msg){ const t=el('#toast'); t.textContent=msg; t.style.display='block';
+  clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', 3200); }
+function statusChip(st){ return '<span class="status st-'+esc(st).replace(/[・]/g,'')+'">'+esc(st)+'</span>'; }
+function updateHeader(){
+  el('#credit-badge').textContent = state.credits;
+  const n = state.letters.filter(l => l.status === '着荷' && !l.callResult).length;
+  const tc = el('#task-count');
+  if(tc){ tc.textContent = n; tc.style.display = n ? '' : 'none'; }
+}
+
+/* ---- 楽観更新（体感速度対策）----
+   画面には先に反映し、GASへの保存は裏で行う。失敗したら通知して読み直す。 */
+function applyLetterUpdate(id, patch){
+  const l = state.letters.find(x => x.id === id);
+  if(l) Object.assign(l, patch);
+}
+function syncBg(p){
+  Promise.resolve(p).catch(e => { toast('保存に失敗しました: ' + (e.message || e)); refresh(); });
+}
+
+async function refresh(){
+  state = await api('getAppData');
+  updateHeader();
+  render();
+}
+
+/* ---------- 画面遷移 ---------- */
+const TITLES = { dashboard:'ホーム', create:'新規レター作成', letters:'レター一覧',
+  queue:'架電キュー（v2プレビュー）', credits:'クレジット' };
+
+function nav(view){
+  currentView = view;
+  if(view==='create' && !wiz) resetWiz();
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
+  el('#page-title').textContent = TITLES[view];
+  render();
+}
+function resetWiz(){ wiz = { step:1, company:'', meta:null, execs:null, exec:null, pitch:'', kirikuchi:null,
+  drafts:null, generating:false, researching:false, researchMode:null, realSource:null, edinetError:null }; }
+
+function render(){
+  const v = el('#view');
+  v.classList.remove('anim'); void v.offsetWidth; v.classList.add('anim');
+  if(currentView==='dashboard') v.innerHTML = renderDashboard();
+  else if(currentView==='create'){ v.innerHTML = renderCreate(); bindCreate(); }
+  else if(currentView==='letters') v.innerHTML = renderLetters();
+  else if(currentView==='queue') v.innerHTML = renderQueue();
+  else if(currentView==='credits') v.innerHTML = renderCredits();
+}
+
+/* ---------- ダッシュボード ---------- */
+function renderDashboard(){
+  const ls = state.letters;
+  const inTransit = ls.filter(l=>['送付依頼済み','印刷・封入中','発送済み','配達中'].includes(l.status)).length;
+  const arrived = ls.filter(l=>l.status==='着荷').length;
+  const appos = ls.filter(l=>l.callResult==='アポ獲得').length;
+  const rows = ls.slice(0,6).map(l=>
+    '<tr><td>'+esc(l.company)+'</td><td>'+esc(l.person)+'</td><td>'+esc(l.kirikuchi)+'</td><td>'+statusChip(l.status)+'</td><td class="muted">'+esc(l.createdAt)+'</td></tr>'
+  ).join('');
+  return '<div class="kpis">'
+    + '<div class="kpi"><div class="lbl">残クレジット</div><div class="val">'+state.credits+'<small>回分</small></div></div>'
+    + '<div class="kpi"><div class="lbl">配送中のレター</div><div class="val">'+inTransit+'<small>通</small></div></div>'
+    + '<div class="kpi"><div class="lbl">着荷済み（架電対象）</div><div class="val">'+arrived+'<small>通</small></div></div>'
+    + '<div class="kpi"><div class="lbl">アポ獲得</div><div class="val">'+appos+'<small>件</small></div></div>'
+    + '</div>'
+    + '<div class="card"><h2>最近のレター</h2>'
+    + (rows ? '<table><tr><th>企業</th><th>宛先</th><th>切り口</th><th>ステータス</th><th>作成日時</th></tr>'+rows+'</table>'
+            : '<div class="empty">まだレターがありません。「新規レター作成」から始めてください。</div>')
+    + '</div>'
+    + '<div class="card"><h2>このモックの流れ</h2><p class="muted" style="line-height:2">'
+    + '① 企業名を入れて役員リサーチ（デモは架空データ／本番はEDINET＋Web）→ ② 切り口を選んで3案生成（1クレジット）→ '
+    + '③ 気に入った案を採用して送付依頼（印刷・封入・発送はこちらで代行）→ ④ 着荷の翌日に架電キューへ自動で並ぶ（v2）→ ⑤ 架電結果が貯まり、切り口×結果のナレッジになる</p></div>';
+}
+
+/* ---------- 新規レター作成ウィザード ---------- */
+function renderCreate(){
+  const w = wiz;
+  let body = '';
+  const steps = '<div class="steps">'
+    + '<div class="step'+(w.step===1?' on':'')+'">1. ターゲット選定</div>'
+    + '<div class="step'+(w.step===2?' on':'')+'">2. 訴求と切り口</div>'
+    + '<div class="step'+(w.step===3?' on':'')+'">3. 文面生成（3案）</div>'
+    + '</div>';
+
+  if(w.step===1){
+    const opts = Object.keys(MOCK_COMPANIES).map(n=>'<option value="'+esc(n)+'">').join('');
+    body = '<div class="card"><h2>ターゲット企業</h2>'
+      + '<label>企業名（デモ用の架空企業4社は候補に出ます）</label>'
+      + '<div style="display:flex; gap:10px"><input type="text" id="company-input" list="companies" placeholder="例：東都製鉄ホールディングス" value="'+esc(w.company)+'">'
+      + '<datalist id="companies">'+opts+'</datalist>'
+      + '<button class="btn" id="btn-research" style="white-space:nowrap">リサーチ開始</button></div>'
+      + '<p class="muted" style="margin-top:8px">' + (IS_GAS && state.edinetEnabled
+          ? '上場企業はEDINET（有価証券報告書）から実データを取得します（10〜40秒）。デモ用の架空4社もそのまま使えます。'
+          : '本番では上場企業はEDINET（有価証券報告書）から役員情報を自動取得します。') + '</p>'
+      + (w.researching ? '<div class="spinner"><div class="ring"></div>' + (w.researchMode === 'edinet'
+          ? 'EDINETから有価証券報告書を取得・解析中…（通常10〜40秒。見つかりにくい会社は直近180日を総当たりするため最大2分）'
+          : '役員情報をリサーチ中…') + '</div>' : '')
+      + (w.edinetError ? '<div class="v2note" style="margin-top:14px">EDINETリサーチは失敗しました：'
+          + esc(w.edinetError) + '<br>以下はデモ用のダミー役員です（実データではありません）。</div>' : '')
+      + (w.execs ? renderExecs() : '')
+      + '</div>'
+      + '<div class="wizfoot"><span></span>'
+      + '<button class="btn" id="btn-next1" '+(w.exec?'':'disabled')+'>次へ：訴求と切り口</button></div>';
+  }
+
+  if(w.step===2){
+    const m = w.meta;
+    const kiris = Object.keys(KIRIKUCHI).map(k=>{
+      const rec = m && m.recommend===k ? '<span class="rec">おすすめ</span>' : '';
+      return '<div class="kiri'+(w.kirikuchi===k?' sel':'')+'" data-kiri="'+k+'">'+rec
+        + '<div class="nm">'+esc(KIRIKUCHI[k].label)+'</div><div class="ds">'+esc(KIRIKUCHI[k].desc)+'</div></div>';
+    }).join('');
+    body = '<div class="card"><h2>'+esc(w.company)+'　／　'+esc(w.exec.title)+'　'+esc(w.exec.name)+' 様</h2>'
+      + (w.realSource
+          ? '<p class="muted">出典：'+esc(w.realSource.desc || '有価証券報告書')+'（提出 '+esc((w.realSource.submitDate||'').slice(0,10))+'／書類ID '+esc(w.realSource.docId)+'）※中計テーマ・利用システムの自動リサーチはStage 2で実装予定</p>'
+          : (m ? '<p class="muted">'+esc(m.chuki)+'　重点テーマ：'+esc(m.themes.join('／'))+'　利用システム：'+esc(m.systems)+'</p>' : ''))
+      + '<label>自社サービスの説明（1行）※切り口はシステムが提案します</label>'
+      + '<input type="text" id="pitch-input" placeholder="例：営業部門向けのAI業務支援サービス" value="'+esc(w.pitch)+'">'
+      + '<label>切り口を選択</label><div class="kiris">'+kiris+'</div></div>'
+      + '<div class="wizfoot"><button class="btn sub" id="btn-back2">戻る</button>'
+      + '<button class="btn" id="btn-generate" '+(w.kirikuchi?'':'disabled')+'>3案を生成する（1クレジット消費）</button></div>';
+  }
+
+  if(w.step===3){
+    if(w.generating){
+      body = '<div class="card"><div class="spinner"><div class="ring"></div>'
+        + (state.aiEnabled && IS_GAS ? 'AIが文面を生成中…' : '文面を生成中…（デモ：テンプレート合成）')
+        + '</div></div>';
+    } else if(w.drafts){
+      const cards = w.drafts.map((d,i)=>
+        '<div class="draft"><div class="hd">'+esc(d.label)+'</div><pre class="letter-paper">'+esc(d.body)+'</pre>'
+        + '<div class="ft"><button class="btn sm" data-adopt="'+i+'">この案を採用する</button></div></div>').join('');
+      body = '<div class="card"><h2>生成結果（3案）</h2><div class="drafts">'+cards+'</div></div>'
+        + '<div class="wizfoot"><button class="btn sub" id="btn-back3">切り口を変える</button>'
+        + '<button class="btn ghost" id="btn-regen">気に入らない：再生成（1クレジット）</button></div>';
+    }
+  }
+  return steps + body;
+}
+
+function renderExecs(){
+  const cards = wiz.execs.map((e,i)=>
+    '<div class="exec'+(wiz.exec===wiz.execs[i]?' sel':'')+'" data-exec="'+i+'">'
+    + '<div class="nm">'+esc(e.name)+'</div><div class="tt">'+esc(e.title)+'</div>'
+    + '<span class="badge">推定管掌：'+esc(e.kansho)+'</span>'
+    + '<div class="basis">根拠：'+esc(e.basis)+'</div></div>').join('');
+  return '<label style="margin-top:18px">宛先にする役員を選択（推定管掌と根拠つき）</label><div class="execs">'+cards+'</div>';
+}
+
+function bindCreate(){
+  const w = wiz;
+  const on = (q,fn)=>{ const n=el(q); if(n) n.onclick=fn; };
+
+  on('#btn-research', async ()=>{
+    const name = el('#company-input').value.trim();
+    if(!name){ toast('企業名を入力してください'); return; }
+    w.company = name; w.execs = null; w.exec = null; w.realSource = null; w.edinetError = null;
+    // EDINETキーが設定されたGAS環境では実データを引く（架空デモ4社は従来どおりモック）
+    const useEdinet = IS_GAS && state.edinetEnabled && !MOCK_COMPANIES[name];
+    w.researchMode = useEdinet ? 'edinet' : 'mock';
+    w.researching = true; render();
+    if(useEdinet){
+      try{
+        const res = await api('researchEdinet', name);
+        if(res && res.ok){
+          const officers = parseOfficersHtml(res.officersHtml);
+          if(officers.length){
+            w.company = res.companyName;
+            w.meta = null;
+            w.realSource = { docId:res.docId, desc:res.docDesc, submitDate:res.submitDate };
+            w.execs = officers.map(o=>({
+              name:o.name,
+              title:o.role || '役員',
+              kansho:guessKansho(o.role),
+              basis:'有価証券報告書「役員の状況」より（提出 '+String(res.submitDate||'').slice(0,10)+'）'
+            }));
+            w.researching = false; render();
+            toast(officers.length+'名の役員を実データから取得しました');
+            return;
+          }
+          w.edinetError = '有報は取得できましたが、役員表の解析に失敗しました';
+        } else {
+          w.edinetError = (res && res.reason) ? res.reason : '原因不明のエラー';
+        }
+      }catch(e){
+        w.edinetError = e.message || String(e);
+      }
+    } else {
+      await sleep(700);
+    }
+    w.meta = MOCK_COMPANIES[name] || null;
+    w.execs = w.meta ? w.meta.execs : genericExecs(name);
+    w.researching = false; render();
+  });
+  document.querySelectorAll('[data-exec]').forEach(n=>{
+    n.onclick = ()=>{ w.exec = w.execs[Number(n.dataset.exec)]; render(); };
+  });
+  on('#btn-next1', ()=>{ w.step=2; render(); });
+  on('#btn-back2', ()=>{ w.step=1; render(); });
+  document.querySelectorAll('[data-kiri]').forEach(n=>{
+    n.onclick = ()=>{ w.pitch = el('#pitch-input').value; w.kirikuchi = n.dataset.kiri; render(); };
+  });
+  on('#btn-generate', ()=>{ w.pitch = el('#pitch-input').value; generate(); });
+  on('#btn-regen', generate);
+  on('#btn-back3', ()=>{ w.step=2; w.drafts=null; render(); });
+  document.querySelectorAll('[data-adopt]').forEach(n=>{
+    n.onclick = ()=> adopt(Number(n.dataset.adopt));
+  });
+}
+
+async function generate(){
+  const w = wiz;
+  w.step = 3; w.generating = true; w.drafts = null; render();
+  try{
+    const memo = w.company + ' / ' + w.exec.name + ' / ' + KIRIKUCHI[w.kirikuchi].label;
+    state.credits = await api('spendCredit', memo);
+    state.history.unshift({ at:tsNow(), type:'生成消費', delta:-1, balance:state.credits, memo:memo });
+    updateHeader();
+    if(state.aiEnabled && IS_GAS){
+      const metaText = w.meta ? (w.meta.chuki + '。重点テーマ：' + w.meta.themes.join('、') + '。利用システム：' + w.meta.systems)
+        : (w.realSource ? '出典：' + (w.realSource.desc || '有価証券報告書') : '');
+      w.drafts = await api('generateDraftsAI', {
+        company:w.company, person:w.exec.name, title:w.exec.title,
+        kirikuchi:KIRIKUCHI[w.kirikuchi].label, meta:metaText, pitch:w.pitch });
+    } else {
+      await sleep(900);
+      w.drafts = buildDrafts({ company:w.company, meta:w.meta, person:w.exec.name,
+        title:w.exec.title, pitch:w.pitch, kirikuchi:w.kirikuchi });
+    }
+  }catch(e){
+    toast(e.message); w.step = 2;
+  }
+  w.generating = false; render();
+}
+
+async function adopt(i){
+  const w = wiz;
+  const d = w.drafts[i];
+  const payload = { company:w.company, person:w.exec.name, title:w.exec.title,
+    kirikuchi:KIRIKUCHI[w.kirikuchi].label, plan:d.label, body:d.body, pitch:w.pitch };
+  try{
+    const res = await api('saveLetter', payload);
+    // 一覧を再取得せず、保存済みレターを手元の状態に直接足す（体感速度対策）
+    state.letters.unshift(Object.assign({ id:res.id, createdAt:tsNow(), status:'下書き',
+      requestedAt:'', shipDate:'', tracking:'', arrivedAt:'', callResult:'' }, payload));
+    openSendModal(res.id, w.company, w.exec.name);
+  }catch(e){ toast(e.message); }
+}
+
+/* ---------- 送付依頼モーダル ---------- */
+function openSendModal(id, company, person){
+  showModal(
+    '<h3>送付依頼｜' + esc(company) + '　' + esc(person) + ' 様</h3>'
+    + '<label>同梱物</label>'
+    + '<select id="insert-sel"><option>標準ペラ1（サービス紹介・推奨）</option><option>同梱なし（手紙のみ）</option></select>'
+    + '<p class="muted" style="margin-top:12px">最短発送予定：<b>' + esc(bizDaysLater(2)) + '</b>（2営業日後）／レターパックプラス・追跡番号つき<br>'
+    + '発送後は追跡を自動更新し、着荷の翌日に架電キューへ表示されます。配送実費は別途。</p>'
+    + '<div class="modal-foot">'
+    + '<button class="btn sub" id="m-draft">下書きのまま保存</button>'
+    + '<button class="btn" id="m-send">送付を依頼する</button></div>'
+  );
+  el('#m-draft').onclick = ()=>{ closeModal(); resetWiz(); nav('letters'); toast('下書きとして保存しました'); };
+  el('#m-send').onclick = ()=>{
+    closeModal(); resetWiz();
+    applyLetterUpdate(id, { status:'送付依頼済み', requestedAt:tsNow(), shipDate:bizDaysLater(2) });
+    nav('letters');
+    toast('送付を依頼しました（デモ：サイドバーの「配送を1日進める」で着荷まで進められます）');
+    syncBg(api('requestSend', id));
+  };
+}
+
+/* ---------- レター一覧 ---------- */
+let letterFilter = '';
+function renderLetters(){
+  let ls = state.letters;
+  let filterNote = '';
+  if(letterFilter){
+    ls = ls.filter(l => (l.company + l.person).includes(letterFilter));
+    filterNote = '<div class="local-note" style="display:flex; justify-content:space-between; align-items:center">'
+      + '<span>「' + esc(letterFilter) + '」で絞り込み中（' + ls.length + '件）</span>'
+      + '<button class="btn sm sub" onclick="clearFilter()">解除</button></div>';
+  }
+  if(!ls.length) return filterNote + '<div class="card"><div class="empty">'
+    + (letterFilter ? '該当するレターがありません。' : 'まだレターがありません。') + '</div></div>';
+  const rows = ls.map(l=>{
+    const act = l.status==='下書き'
+      ? '<button class="btn sm" onclick="sendFromList(\''+l.id+'\')">送付依頼</button>'
+      : '<button class="btn sm sub" onclick="viewLetter(\''+l.id+'\')">本文</button>';
+    return '<tr><td>'+esc(l.company)+'</td><td>'+esc(l.person)+'<div class="muted">'+esc(l.title)+'</div></td>'
+      + '<td>'+esc(l.kirikuchi)+'</td><td>'+statusChip(l.status)+'</td>'
+      + '<td>'+(l.tracking?'<span class="mono">'+esc(l.tracking)+'</span>':'<span class="muted">—</span>')+'</td>'
+      + '<td class="muted">'+(l.arrivedAt?esc(l.arrivedAt):'—')+'</td>'
+      + '<td>'+(l.callResult?esc(l.callResult):'—')+'</td><td>'+act+'</td></tr>';
+  }).join('');
+  return filterNote + '<div class="card"><table><tr><th>企業</th><th>宛先</th><th>切り口</th><th>ステータス</th>'
+    + '<th>追跡番号</th><th>着荷日</th><th>架電結果</th><th></th></tr>'+rows+'</table></div>';
+}
+function clearFilter(){ letterFilter=''; el('#global-search').value=''; render(); }
+function viewLetter(id){
+  const l = state.letters.find(x=>x.id===id); if(!l) return;
+  showModal('<h3>'+esc(l.plan)+'｜'+esc(l.company)+'</h3><pre class="letter-paper">'+esc(l.body)+'</pre>'
+    + '<div class="modal-foot"><button class="btn sub" onclick="closeModal()">閉じる</button></div>');
+}
+function sendFromList(id){
+  applyLetterUpdate(id, { status:'送付依頼済み', requestedAt:tsNow(), shipDate:bizDaysLater(2) });
+  render(); toast('送付を依頼しました');
+  syncBg(api('requestSend', id));
+}
+
+/* ---------- 架電キュー（v2プレビュー） ---------- */
+function renderQueue(){
+  const q = state.letters.filter(l=>l.status==='着荷' && !l.callResult);
+  const done = state.letters.filter(l=>l.callResult);
+  let html = '<div class="v2note">v2で提供予定の機能プレビュー：着荷の翌日に「今日この秘書室に、この台本で電話」が自動で並びます。'
+    + '結果を記録すると、切り口×結果のナレッジがレター台帳に蓄積されます。</div>';
+  if(!q.length){
+    html += '<div class="card"><div class="empty">架電対象がありません。レターを送付し、サイドバーの「配送を1日進める」で着荷まで進めるとここに並びます。</div></div>';
+  } else {
+    const rows = q.map(l=>
+      '<tr><td><b>'+esc(l.company)+'</b><div class="muted">'+esc(l.title)+'　'+esc(l.person)+' 様</div></td>'
+      + '<td class="muted">着荷 '+esc(l.arrivedAt)+'<br>切り口：'+esc(l.kirikuchi)+'</td>'
+      + '<td><button class="btn sm ghost" onclick="viewScript(\''+l.id+'\')">台本を見る</button></td>'
+      + '<td><select id="res-'+l.id+'"><option>アポ獲得</option><option>不在・再架電</option><option>見送り</option></select></td>'
+      + '<td><button class="btn sm" onclick="recordResult(\''+l.id+'\')">記録</button></td></tr>'
+    ).join('');
+    html += '<div class="card"><h2>今日の架電リスト（'+q.length+'件）</h2>'
+      + '<table><tr><th>宛先</th><th>状況</th><th>台本</th><th>結果</th><th></th></tr>'+rows+'</table></div>';
+  }
+  if(done.length){
+    const rows2 = done.map(l=>'<tr><td>'+esc(l.company)+'</td><td>'+esc(l.person)+'</td><td>'+esc(l.kirikuchi)+'</td><td>'+esc(l.callResult)+'</td></tr>').join('');
+    html += '<div class="card"><h2>記録済み</h2><table><tr><th>企業</th><th>宛先</th><th>切り口</th><th>結果</th></tr>'+rows2+'</table></div>';
+  }
+  return html;
+}
+const scriptCache = {}; // レターIDごとのAI生成台本（画面を開き直しても再生成しない）
+
+function viewScript(id){
+  const l = state.letters.find(x=>x.id===id); if(!l) return;
+  const cached = scriptCache[id];
+  showModal('<h3>架電台本｜'+esc(l.company)+'</h3>'
+    + '<pre id="script-pre">'+esc(cached || buildScript(l))+'</pre>'
+    + '<div class="modal-foot">'
+    + (state.aiEnabled && IS_GAS && !cached
+        ? '<button class="btn ghost" id="btn-ai-script">AIで台本を生成（送付レターを参照・受付突破後トーク込み）</button>'
+        : '')
+    + '<button class="btn sub" onclick="closeModal()">閉じる</button></div>');
+  const b = el('#btn-ai-script');
+  if(b) b.onclick = ()=> genScript(id, l);
+}
+
+async function genScript(id, l){
+  const b = el('#btn-ai-script');
+  b.disabled = true; b.textContent = 'AIが台本を生成中…（送付レターを読んでいます）';
+  try{
+    const res = await api('generateCallScriptAI', {
+      company:l.company, person:l.person, title:l.title,
+      kirikuchi:l.kirikuchi, body:l.body, pitch:l.pitch });
+    scriptCache[id] = res.script;
+    const pre = el('#script-pre');
+    if(pre) pre.textContent = res.script;
+    b.style.display = 'none';
+    toast('送付レターを参照して台本を生成しました');
+  }catch(e){
+    toast(e.message);
+    b.disabled = false; b.textContent = 'AIで台本を生成（再試行）';
+  }
+}
+function recordResult(id){
+  const val = el('#res-'+id).value;
+  applyLetterUpdate(id, { callResult: val });
+  updateHeader(); render(); toast('結果を記録しました');
+  syncBg(api('recordCallResult', id, val));
+}
+
+/* ---------- クレジット ---------- */
+function renderCredits(){
+  const rows = state.history.map(h=>
+    '<tr><td class="muted">'+esc(h.at)+'</td><td>'+esc(h.type)+'</td>'
+    + '<td style="color:'+(h.delta<0?'#c0392b':'#1d8a4e')+'">'+(h.delta>0?'+':'')+h.delta+'</td>'
+    + '<td>'+h.balance+'</td><td class="muted">'+esc(h.memo)+'</td></tr>').join('');
+  return '<div class="card" style="display:flex; align-items:center; justify-content:space-between">'
+    + '<div><div class="muted">残クレジット（1生成＝1クレジット。3案含む。再生成も1消費）</div>'
+    + '<div style="font-size:32px; font-weight:700">'+state.credits+'</div></div>'
+    + '<button class="btn" onclick="buyCredits()">10クレジット追加（デモ・決済なし）</button></div>'
+    + '<div class="card"><h2>履歴</h2>'
+    + (rows ? '<table><tr><th>日時</th><th>種別</th><th>増減</th><th>残高</th><th>備考</th></tr>'+rows+'</table>'
+            : '<div class="empty">履歴がありません</div>') + '</div>';
+}
+function buyCredits(){
+  state.credits += 10;
+  state.history.unshift({ at:tsNow(), type:'購入（ダミー）', delta:10, balance:state.credits, memo:'デモ用の追加' });
+  updateHeader(); render(); toast('10クレジットを追加しました（デモ）');
+  syncBg(api('addCredits', 10));
+}
+
+/* ---------- モーダル・初期化 ---------- */
+function showModal(html){ el('#modal').innerHTML = html; el('#modal-bg').classList.add('show'); }
+function closeModal(){ el('#modal-bg').classList.remove('show'); }
+el('#modal-bg').addEventListener('click', e=>{ if(e.target.id==='modal-bg') closeModal(); });
+
+document.querySelectorAll('.navbtn').forEach(b=> b.onclick = ()=> nav(b.dataset.view));
+el('#global-search').addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){ letterFilter = e.target.value.trim(); nav('letters'); }
+});
+el('#btn-advance').onclick = async ()=>{
+  if(!IS_GAS){
+    // ローカルシムは即時なので従来どおり
+    const n = await api('advanceDemoStatuses');
+    await refresh();
+    toast(n>0 ? n+'通の配送ステータスを進めました' : '進められるレターがありません');
+    return;
+  }
+  // GASでは楽観更新：先に画面上で進め、シートへの反映は裏で行う
+  let n = 0;
+  state.letters.forEach(l=>{
+    const i = STATUS_FLOW.indexOf(l.status);
+    if(i >= 0 && i < STATUS_FLOW.length - 1){
+      l.status = STATUS_FLOW[i+1];
+      if(l.status === '発送済み' && !l.tracking){
+        let t=''; for(let k=0;k<12;k++) t += Math.floor(Math.random()*10);
+        l.tracking = t;
+      }
+      if(l.status === '着荷') l.arrivedAt = tsToday();
+      n++;
+    }
+  });
+  updateHeader(); render();
+  toast(n>0 ? n+'通の配送ステータスを進めました' : '進められるレターがありません');
+  if(n>0) syncBg(api('advanceDemoStatuses').then(res=>{
+    // シート側が採番した追跡番号などを正として静かに差し替える
+    if(res && res.letters){
+      state.letters = res.letters;
+      updateHeader();
+      if(!el('#modal-bg').classList.contains('show')) render();
+    }
+  }));
+};
+
+if(!IS_GAS) el('#local-note').style.display = 'block';
+resetWiz();
+refresh().then(()=> nav('dashboard')).catch(e=> toast('初期化エラー: '+e.message));
+</script>
+</body>
+</html>

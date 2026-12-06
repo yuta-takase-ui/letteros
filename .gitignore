@@ -1,0 +1,6 @@
+edinet/cache/
+edinet/yakuin_*.csv
+edinet/letters_*.md
+__pycache__/
+*.pyc
+.env
